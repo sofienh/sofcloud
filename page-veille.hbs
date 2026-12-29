@@ -28,21 +28,8 @@
     <h1 class="section-label">04 — Veille Sécurité</h1>
   </div>
 
-  <div id="veille-sources" class="veille-sources">
-    <button class="veille-filter active" data-filter="all" data-color="#fb923c">Tous</button>
-    <button class="veille-filter" data-filter="lmi"       data-color="#ef4444">LeMondeinformatique</button>
-    <button class="veille-filter" data-filter="itconnect" data-color="#3b82f6">IT-Connect</button>
-    <button class="veille-filter" data-filter="zataz"     data-color="#10b981">Zataz</button>
-    <button class="veille-filter" data-filter="certfr"    data-color="#a855f7">CERT-FR</button>
-    <button class="veille-filter" data-filter="undernews" data-color="#f97316">Undernews</button>
-    <button class="veille-filter" data-filter="korben"    data-color="#facc15">Korben</button>
-    <button class="veille-filter" data-filter="frenchbreaches" data-color="#ec4899">FrenchBreaches</button>
-  </div>
-
-  <div id="veille-meta" class="veille-meta"></div>
-  <div id="veille-grid" class="veille-grid"></div>
-  <div class="veille-more-wrap"><button id="veille-more" class="veille-more" type="button" hidden>Voir plus</button></div>
-  <div id="veille-loading" class="veille-loading">Chargement des flux…</div>
+  {{!-- Contenu modifiable dans Ghost : Pages (carte HTML) --}}
+  {{#post}}{{content}}{{/post}}
 </main>
 
 <style>
