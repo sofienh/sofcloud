@@ -21,7 +21,7 @@
         <span>Ce site tourne sur mon propre serveur, que j&#8217;administre de A &#224; Z et documente dans les <a href="/lab-notes/">Lab Notes</a>.</span>
       </p>
       <div class="hero-actions">
-        <a href="/content/files/cv-soufiane-hammami.pdf" class="sc-btn sc-btn-primary" id="btn-cv" download>T&#233;l&#233;charger CV</a>
+        <a href="/content/files/cv-soufiane-hammami-2026-12b.pdf" class="sc-btn sc-btn-primary" id="btn-cv" download="cv-soufiane-hammami.pdf">T&#233;l&#233;charger CV</a>
         <a href="/projets/" class="sc-btn sc-btn-ghost" id="btn-projets">Voir mes projets</a>
       </div>
       <ul class="hero-stats-mobile">
@@ -131,9 +131,12 @@
   </div>
   <div class="sc-status-card">
     <div class="sc-status-main">
-      <span id="kuma-status-text" class="sc-status-text up">Opérationnel</span>
+      <div class="sc-status-etat">
+        <span id="kuma-status-text" class="sc-status-text up">Opérationnel</span>
+        <span class="sc-status-legende">Temps de réponse · dernières 24 h</span>
+      </div>
       <div class="sc-status-stats">
-        <div class="sc-stat"><span class="sc-stat-val" id="kuma-ping">—</span><span class="sc-stat-lbl">ms</span></div>
+        <div class="sc-stat"><span class="sc-stat-val" id="kuma-ping">—</span><span class="sc-stat-lbl">réponse</span></div>
         <div class="sc-stat"><span class="sc-stat-val" id="kuma-uptime24">—</span><span class="sc-stat-lbl">uptime 24h</span></div>
       </div>
     </div>
@@ -225,7 +228,9 @@
 .sc-stat-val { font-family: var(--mono,'DM Mono',monospace); font-size: 1rem; font-weight: 600; color: var(--accent); }
 .sc-stat-lbl { font-family: var(--mono,'DM Mono',monospace); font-size: 0.65rem; color: var(--accent); text-transform: uppercase; }
 /* Le graphique devient l'instrument : mêmes textes, même place, rien d'ajouté */
-.sc-status-text { flex: 1; min-width: 0; }
+.sc-status-etat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sc-status-legende { font-family: var(--mono,'DM Mono',monospace); font-size: 0.72rem; color: var(--text-soft); }
+#kuma-ping::after { content: ' ms'; font-size: 0.75em; font-weight: 400; }
 .sc-kuma-chart-wrap { cursor: crosshair; touch-action: pan-y; }
 .kuma-trait { position: absolute; top: 8px; bottom: 28px; width: 1px; background: var(--accent); opacity: 0.6; pointer-events: none; }
 .kuma-trait[hidden] { display: none; }
@@ -306,24 +311,27 @@
       ctx.fillText(v === Math.round(max) && capped ? v + '+' : v, pad.left - 4, y + 3);
     });
 
-    // Labels X (adaptatif selon largeur)
+    // Heures : la première, la dernière, et entre les deux des heures rondes comptées depuis minuit
+    var heure = function(t) { return new Date(t).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}); };
+    var jour = new Date(T[n - 1]).setHours(0, 0, 0, 0), lastX = X(T[n - 1]);
+    var pas = [4, 6, 8, 12].filter(function(h) { return h * 3600000 / duree * cw >= 75; })[0] || 24;
     ctx.fillStyle = accentColor;
+    ctx.textAlign = 'left'; ctx.fillText((t0 < jour ? 'hier ' : '') + heure(t0), pad.left, H - 6);
+    ctx.textAlign = 'right'; ctx.fillText(heure(T[n - 1]), lastX, H - 6);
     ctx.textAlign = 'center';
-    var maxLabels = Math.min(6, Math.max(2, Math.floor(cw / 75)));
-    var step6 = Math.max(1, Math.floor(n / maxLabels));
-    var lastX = X(T[n - 1]);
-    beats.forEach(function(b, i) {
-      var last = i === n - 1;
-      if (i % step6 !== 0 && !last) return;
-      var x = X(T[i]);
-      // pas de libellé trop près du dernier : ils se chevauchaient
-      if (!last && lastX - x < 60) return;
-      var t = new Date(b.time.replace(' ', 'T') + 'Z');
-      var lbl = t.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
-      // le dernier est aligné à droite pour ne pas être coupé par le bord
-      ctx.textAlign = last ? 'right' : 'center';
-      ctx.fillText(lbl, x, H - 6);
-    });
+    for (var k = -24; k < 24; k += pas) {
+      var t = new Date(jour).setHours(k), x = X(t);
+      if (t <= t0 || t >= T[n - 1]) continue;
+      if (!k) { // minuit : trait fin entre hier et aujourd'hui
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + ch); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // pas de libellé trop près du premier ou du dernier : ils se chevaucheraient
+      if (x < pad.left + 90 || x > lastX - 60) continue;
+      ctx.fillStyle = k ? accentColor : '#fff';
+      ctx.fillText(k ? heure(t) : 'minuit', x, H - 6);
+    }
 
     // Zones rouges : au moins une minute en échec ou sans relevé dans les 10 minutes du point
     function rouge(a, b) {
