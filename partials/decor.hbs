@@ -212,8 +212,11 @@
     pl.style.cssText = 'position:absolute;z-index:0;pointer-events:none;opacity:0;transition:opacity .6s;transform:translate(-50%,-50%) rotate(-16deg)';
     v.after(pl);
     function placer() {
-      var L = hote.offsetWidth, H = hote.offsetHeight, R = Math.round(H * 0.155);
-      pl.style.left = L / 2 + Math.max(0.3 * L, 0.64 * H) + 'px'; pl.style.top = H * (L > 640 && L < 1000 ? 0.64 : 0.71) + 'px'; // tablette : plus haut, pour dégager « Toutes les notes »
+      var L = hote.offsetWidth, H = hote.offsetHeight, tel = L <= 640, R = Math.round(H * (tel ? 0.125 : 0.155));
+      // en haut à droite : à cheval sur le coin du graphique s'il y a la place à côté, sinon juste dessous
+      var g = document.querySelector('.sc-status-card').getBoundingClientRect(), bas = g.bottom - hote.getBoundingClientRect().top, large = L - g.right > R * 1.6;
+      pl.style.left = (tel ? L - R * 2.4 : large ? Math.min(g.right + R * 0.35, L - R * 2.35) : L / 2 + Math.max(0.3 * L, 0.64 * H)) + 'px';
+      pl.style.top = bas + (large ? R * 0.35 : R * (tel ? 1.35 : 1.05)) + 'px';
       if (R === taille || !R) return;
       var neuf = !taille; taille = R;
       pl.style.width = Math.ceil(R * net * 4.7) / net + 'px'; pl.style.height = Math.ceil(R * net * 2.2) / net + 'px';
