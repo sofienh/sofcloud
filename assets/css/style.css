@@ -136,12 +136,14 @@ html:active-view-transition .site-header { view-transition-name: site-header; }
 }
 .sc-hero::after { display: none; }
 
-/* ── Banner spatial (derrière kuma) ── */
+/* ── Bandeau spatial, sous le graphique Kuma ── */
 .sc-space-banner {
+  --bandeau: min(56.25vw, 780px);
+  --cache: 70px; /* partie du bandeau cachée derrière le graphique */
   position: relative;
   width: 100%;
-  margin-top: -340px;
-  height: min(56.25vw, 780px);
+  margin-top: calc(-1 * var(--cache));
+  height: var(--bandeau);
   overflow: hidden;
   z-index: 1;
   /* fondu en haut : le bord de l'image ne se voit jamais au-dessus du bloc Kuma */
@@ -151,21 +153,15 @@ html:active-view-transition .site-header { view-transition-name: site-header; }
 #banner-stars {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;
 }
-/* Le scale est sur ce wrapper pour pouvoir le surcharger par breakpoint */
-.sc-banner-scaler {
-  position: relative; z-index: 1;
-  width: 100%; height: 100%;
-  transform: scale(0.92); /* l'astronaute tient entier dans le bandeau (tête et pieds) */
-}
+/* Cosmonaute et fusée : entiers entre le bas du graphique et le titre des Lab Notes (à 0,9 du bandeau) */
 .sc-space-banner img {
-  width: 100%; height: 100%;
-  object-fit: contain; object-position: center center;
-  display: block; opacity: 0.9;
-  filter: invert(1);
+  position: absolute; z-index: 1; left: 50%;
+  top: calc(var(--cache) + 8px);
+  height: calc(0.88 * var(--bandeau) - var(--cache) - 8px); width: auto;
+  translate: -50% 0;
   animation: space-drift 16s ease-in-out infinite;
 }
-/* visière dorée posée sur le casque : même flottement, donc toujours alignée */
-.sc-space-banner .sc-visiere { position: absolute; inset: 0; filter: none; }
+.sc-space-banner .fusee { left: calc(50% - 0.63 * var(--bandeau)); animation-duration: 11s; }
 /* flottement : monte, dérive et pivote légèrement */
 @keyframes space-drift {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
@@ -194,11 +190,11 @@ html:active-view-transition .site-header { view-transition-name: site-header; }
 }
 
 /* ── Planètes des pages intérieures, dessinées par assets/js/mondes.js (place et taille dans chaque gabarit) ── */
-div.sc-planet { position: relative; aspect-ratio: 1; opacity: 0; transition: opacity 2s; }
+div.sc-planet { position: relative; aspect-ratio: 1; opacity: 0; transition: opacity 0.6s; }
 div.sc-planet canvas { display: block; width: 100%; height: 100%; }
 @media (max-width: 1200px) { .sc-planet-wrap { opacity: 0.45; } } /* les textes hors cartes restent lisibles */
 /* Montpellier, sur la Terre de la page Expériences */
-.repere { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px var(--accent); }
+.repere { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px var(--accent); }
 .repere::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid #fff; animation: repere 3s ease-out infinite; }
 .repere span { position: absolute; left: 14px; top: 50%; translate: 0 -50%; font-family: var(--mono); letter-spacing: 0.04em; color: #fff; text-shadow: 0 0 4px #000, 0 0 10px #000; }
 @keyframes repere { from { transform: scale(1); opacity: 0.9; } 70%, to { transform: scale(4.5); opacity: 0; } }
@@ -382,13 +378,11 @@ div.sc-planet canvas { display: block; width: 100%; height: 100%; }
 /* Écrans moyens (tablette large, laptop ~1280-1536px) */
 @media (min-width: 641px) and (max-width: 1439px) {
   :root { --kuma-chart-h: 120px; }
-  .sc-space-banner { margin-top: -200px; }
-  .sc-banner-scaler { transform: scale(0.92); }
+  .sc-space-banner { --cache: 200px; }
 }
-/* Ordinateur : haut du casque à hauteur de « voir tout » ; la suite de la page remonte d'autant.
-   171px = titre + cadre sans le graphique ; 0.114 = vide au-dessus du casque dans l'image */
+/* Ordinateur : 171px = titre + cadre sans le graphique */
 @media (min-width: 1000px) {
-  .sc-space-banner { margin-top: calc(-171px - var(--kuma-chart-h) - 0.114 * min(56.25vw, 780px)); }
+  .sc-space-banner { --cache: calc(171px + var(--kuma-chart-h) + 0.114 * var(--bandeau)); }
 }
 @media (min-width: 1440px) {
   :root { --layout-max: 1700px; --kuma-chart-h: 150px; }
@@ -836,9 +830,6 @@ div.sc-planet canvas { display: block; width: 100%; height: 100%; }
   :root { --layout-pad: 1rem; }
   .sc-status-section { padding: 0 var(--layout-pad); }
 
-  /* Banner spatial mobile */
-  .sc-space-banner { height: 56.25vw; margin-top: -120px; }
-  .sc-banner-scaler { transform: scale(1.0); }
 }
 
 /* ── Tables ── */

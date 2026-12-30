@@ -5,9 +5,7 @@
 .sc-planet-wrap { position: fixed; right: -12vw; top: -8vh; z-index: 1; pointer-events: none; }
 .sc-planet {
   width: 55vw; max-width: 700px;
-  animation: planet-drift 14s ease-in-out infinite;
 }
-@keyframes planet-drift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @media (max-width: 1950px) { .sc-planet { width: 30vw; } } /* ne passe pas derrière la phrase d'introduction */
 .site-content { position: relative; z-index: 2; }
 </style>
@@ -16,8 +14,7 @@
 <div class="sc-planet-wrap" aria-hidden="true">
   <div class="sc-planet"></div>
 </div>
-<script defer src="{{asset "js/terre.js"}}"></script>
-<script defer src="{{asset "js/mondes.js"}}"></script>
+<script defer src="{{asset "js/mondes.js"}}" data-terre="{{asset "js/terre.js"}}"></script>
 
 <main class="site-content">
   {{#post}}
