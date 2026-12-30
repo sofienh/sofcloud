@@ -13,7 +13,6 @@
   </div>
   <div class="sc-hero-inner">
     <div>
-      <p class="hero-kicker">SofCloud</p>
       <h1 class="hero-name">Soufiane Hammami</h1>
       <p class="hero-title"><strong>Admin syst&#232;mes, r&#233;seaux &amp; cybers&#233;curit&#233;</strong></p>
       <p class="hero-tagline">La cybers&#233;curit&#233; est avant tout une affaire humaine.</p>
@@ -142,7 +141,7 @@
       <canvas id="kuma-chart"></canvas>
       <span class="kuma-trait" id="kuma-trait" hidden></span>
     </div>
-    <div class="fil" id="fil" role="region" aria-label="Nouvelles du serveur">
+    <div class="fil attente" id="fil" role="region" aria-label="Nouvelles du serveur">
       <div class="fil-cadre"><div class="fil-piste" id="fil-piste">
         <ul>{{#get "posts" filter="tag:lab-notes" limit="1"}}{{#foreach posts}}<li><span class="fil-quand">Dernière note</span> <a href="{{url}}">{{title}}</a></li>{{/foreach}}{{/get}}</ul>
       </div></div>
@@ -234,15 +233,16 @@
 .fil { margin: 0.9rem -1.5rem -1.25rem; border-top: 1px solid rgba(255,255,255,0.1); } /* au bas du cadre, d'un bord à l'autre */
 .fil-cadre { overflow: hidden; height: 2.75rem; display: flex; align-items: center;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
-.fil-piste { display: flex; width: max-content; animation: fil-defile 60s linear infinite; }
+.fil-piste { display: flex; width: max-content; animation: fil-entree 0.5s linear 5s backwards, fil-defile 60s linear 5.5s infinite; } /* 5 s immobile, le temps de lire la première nouvelle */
 .fil .fil-piste ul { display: flex; flex: none; list-style: none; margin: 0; padding: 0; }
 .fil .fil-piste li { flex: none; margin: 0; white-space: nowrap; font-family: var(--mono); font-size: 0.82rem; line-height: 1.6; color: var(--text-soft); }
 .fil .fil-piste li::after { content: '✦'; color: var(--accent); margin: 0 1.5rem; font-size: 0.7rem; }
 .fil .fil-quand { color: var(--accent); }
 .fil .fil-piste a { color: var(--accent-light); text-decoration: none; }
 .fil .fil-piste a:hover, .fil .fil-piste a:focus-visible { text-decoration: underline; }
-.fil.arret .fil-piste, .fil:has(a:focus-visible) .fil-piste { animation-play-state: paused; }
+.fil.attente .fil-piste, .fil.arret .fil-piste, .fil:has(a:focus-visible) .fil-piste { animation-play-state: paused; }
 @media (hover: hover) { .fil:hover .fil-piste { animation-play-state: paused; } }
+@keyframes fil-entree { from { transform: translateX(var(--fil-d, 0)); } to { transform: none; } } /* départ décalé, hors du fondu de gauche */
 @keyframes fil-defile { to { transform: translateX(var(--fil-l, 0)); } }
 /* animations désactivées : texte fixe, que l'on fait glisser soi-même */
 @media (prefers-reduced-motion: reduce) { .fil-piste { animation: none; } .fil-cadre { overflow-x: auto; } }
@@ -424,7 +424,7 @@
 
 // Barre de nouvelles : journal du serveur + dernière lab note
 (function () {
-  var barre = document.getElementById('fil'), piste = document.getElementById('fil-piste'), base = piste.firstElementChild, vitesse = 60; // px par seconde
+  var barre = document.getElementById('fil'), piste = document.getElementById('fil-piste'), base = piste.firstElementChild, vitesse = 60, pause = 5; // px par seconde ; secondes immobiles au départ
   function poser() {
     while (piste.children.length > 1) piste.lastElementChild.remove();
     piste.style.animation = 'none';
@@ -436,7 +436,10 @@
       piste.appendChild(c);
     }
     piste.style.setProperty('--fil-l', -l + 'px');
-    piste.style.animation = ''; piste.style.animationDuration = l / vitesse + 's';
+    var d = Math.round(barre.offsetWidth * 0.04) + 4, e = d / vitesse;
+    piste.style.setProperty('--fil-d', d + 'px');
+    piste.style.animation = ''; piste.style.animationDuration = e + 's, ' + l / vitesse + 's';
+    piste.style.animationDelay = pause + 's, ' + (pause + e) + 's';
   }
   function charger() {
     fetch('/content/files/mission-status.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
@@ -453,6 +456,8 @@
     }).catch(function () {}).then(function () { return document.fonts && document.fonts.ready; }).then(poser);
   }
   if (window.requestIdleCallback) requestIdleCallback(charger, { timeout: 3000 }); else window.addEventListener('load', charger);
+  // La pause de départ ne compte que lorsque la barre est vraiment à l'écran
+  new IntersectionObserver(function (e, o) { if (e.some(function (x) { return x.isIntersecting; })) { barre.classList.remove('attente'); o.disconnect(); } }, { threshold: 0.9 }).observe(barre);
   // Au doigt : toucher arrête ou relance (à la souris, le survol met en pause et repart tout seul)
   barre.addEventListener('click', function (e) { if (e.pointerType === 'touch' && !e.target.closest('a')) barre.classList.toggle('arret'); });
   var large = innerWidth;
