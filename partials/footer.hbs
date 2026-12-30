@@ -23,8 +23,6 @@
     <summary>Crédits &amp; Open Source</summary>
     <ul>
       <li>CMS : <a href="https://ghost.org" target="_blank" rel="noopener">Ghost</a> (open source, MIT)</li>
-      <li>Chatbot : <a href="https://flowiseai.com" target="_blank" rel="noopener">Flowise</a> (open source, Apache 2.0)</li>
-      <li>SofBot (IA) : modèle <a href="https://huggingface.co/openai/gpt-oss-120b" target="_blank" rel="noopener">gpt-oss-120b</a> (OpenAI, Apache 2.0) servi par <a href="https://groq.com" target="_blank" rel="noopener">Groq</a> · recherche <a href="https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2" target="_blank" rel="noopener">paraphrase-multilingual-MiniLM-L12-v2</a> (Apache 2.0) · <a href="https://github.com/facebookresearch/faiss" target="_blank" rel="noopener">Faiss</a> (MIT)</li>
       <li>Typo : <a href="https://fonts.google.com/specimen/DM+Sans" target="_blank" rel="noopener">DM Sans</a> &amp; <a href="https://fonts.google.com/specimen/DM+Mono" target="_blank" rel="noopener">DM Mono</a> (OFL) · logo : <a href="https://fonts.google.com/specimen/Saira+Stencil+One" target="_blank" rel="noopener">Saira Stencil One</a> (OFL)</li>
       <li>Illustrations SVG — <a href="https://freesvg.org" target="_blank" rel="noopener">freesvg.org</a> (domaine public) :
         <a href="https://freesvg.org/full-moon" target="_blank" rel="noopener">Full Moon</a> (Merlin2525, d’après une photo de Luc Viatour),
@@ -134,53 +132,5 @@ function rgpdRefuse() {
   var consent = _rgpdGet();
   if (consent === 'accepted') sofLoadAnalytics();
   else if (!consent) document.getElementById('rgpd-banner').classList.add('visible');
-})();
-</script>
-
-<!-- Aria-label SofBot — inline, actif dès le chargement -->
-<script>
-(function() {
-  var LABEL = 'Ouvrir SofBot';
-  function _apply(sr) {
-    var btn = sr.querySelector('button[part="button"]');
-    if (btn && btn.getAttribute('aria-label') !== LABEL) btn.setAttribute('aria-label', LABEL);
-  }
-  function _watch(host) {
-    var sr = host.shadowRoot;
-    if (!sr || sr._sofwatched) return;
-    sr._sofwatched = true;
-    _apply(sr);
-    new MutationObserver(function() { _apply(sr); }).observe(sr, { childList: true, subtree: true });
-  }
-  new MutationObserver(function(muts) {
-    muts.forEach(function(m) {
-      m.addedNodes.forEach(function(n) {
-        if (n.nodeType !== 1) return;
-        if (n.shadowRoot) _watch(n);
-        var els = n.querySelectorAll('*');
-        for (var i = 0; i < els.length; i++) { if (els[i].shadowRoot) _watch(els[i]); }
-      });
-    });
-  }).observe(document.documentElement, { childList: true, subtree: true });
-})();
-</script>
-
-<!-- SofBot — chargé après première interaction (lazy) -->
-<script>
-(function() {
-  var _loaded = false;
-  function _load() {
-    if (_loaded) return; _loaded = true;
-    window._sofLoad = null;
-    var s = document.createElement('script');
-    s.type = 'module';
-    s.src = '{{asset "js/sofbot.js"}}';
-    document.body.appendChild(s);
-  }
-  window._sofLoad = _load;
-  ['click','touchstart','keydown'].forEach(function(e) {
-    window.addEventListener(e, _load, { once: true, passive: true });
-  });
-  setTimeout(_load, 4000);
 })();
 </script>

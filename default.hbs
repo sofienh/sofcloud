@@ -30,7 +30,6 @@
   });
   </script>
   {{ghost_head exclude="card_assets,search"}}
-  <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{asset "css/style.css"}}">
   <link rel="icon" type="image/svg+xml" href="{{asset "favicon.svg"}}">
@@ -64,7 +63,6 @@
   var btn = document.getElementById('back-to-top');
   window.addEventListener('scroll', function () {
     btn.classList.toggle('visible', window.scrollY > 400);
-    if (window._sofLoad) { window._sofLoad(); }
   }, { passive: true });
 })();
 </script>
