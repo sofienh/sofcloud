@@ -1021,7 +1021,7 @@ h1.section-label, h2.section-label, h1.sc-label { font-weight: 400; margin-top: 
 /* Animations décoratives en pause pendant le chargement (classe .sof-go posée 2,5 s après « load »
    par default.hbs) : la page s'affiche sans travail superflu, puis tout s'anime. */
 html:not(.sof-go) :is(.sc-planet, .sc-space-banner img, .hg-corner, .hg-scan, .hg-diamond, .hg-line,
-  .hero-badge-dot, .status-dot, .sc-status-dot) { animation-play-state: paused; }
+  .hero-badge-dot, .status-dot) { animation-play-state: paused; }
 
 /* ============================================================ RETOUCHES DESIGN (2026-12-30)
    Un bloc numéroté par point : en supprimer un suffit à revenir en arrière sur ce point. */

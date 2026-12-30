@@ -72,18 +72,26 @@
       e.vh = c[2]; main.before(e);
     });
   }
-  // En bas de page, les dessins des marges remontent avec le pied de page au lieu de passer dessus
-  var pied = document.querySelector('footer.site-footer') || document.querySelector('footer');
+  // En bas de page, les dessins des marges et la planète remontent avec le pied de page au lieu de passer dessus
+  var pied;
+  var planete = document.querySelector('.sc-planet-wrap'), monte = 0;
   function caler() {
+    pied = pied || document.querySelector('footer.site-footer'); // placé après ce script : introuvable au premier passage
     if (!pied) return;
     var limite = pied.getBoundingClientRect().top - 30;
+    if (planete) {
+      var b = planete.firstElementChild, e = parseFloat(getComputedStyle(b).scale) || 1; // la planète déborde de sa boîte (halo, agrandissement)
+      var fond = planete.getBoundingClientRect().bottom - monte + b.offsetHeight * (e - 1) / 2;
+      monte = innerWidth < 900 ? 0 : Math.min(0, limite + 10 - fond); // téléphone : elle défile déjà avec la page
+      planete.style.transform = monte ? 'translateY(' + monte + 'px)' : '';
+    }
     faits.forEach(function (e) {
       if (!e.classList.contains('ciel-cote')) return;
       var bas = innerHeight * e.vh / 100 + e.getAttribute('height') / 2; // bas du dessin à sa place normale
       e.style.transform = bas > limite ? 'translateY(' + (limite - bas) + 'px)' : '';
     });
   }
-  addEventListener('scroll', caler, { passive: true }); addEventListener('resize', caler);
+  addEventListener('scroll', caler, { passive: true }); addEventListener('resize', caler); addEventListener('load', caler); document.addEventListener('DOMContentLoaded', caler);
   poser(); caler();
   var large = innerWidth;
   addEventListener('resize', function () { if (innerWidth !== large) { large = innerWidth; poser(); caler(); } });

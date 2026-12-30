@@ -132,9 +132,6 @@
   text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent);
   margin-bottom: 0.75rem;
 }
-.sc-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
-.sc-status-dot.up { background: var(--accent); animation: pulse 2s infinite; }
-.sc-status-dot.down { background: var(--red); }
 .sc-status-link { margin-left: auto; color: var(--accent); text-decoration: none; font-size: 0.7rem; }
 .sc-status-link:hover { color: var(--accent-light); }
 .sc-status-card {
@@ -180,7 +177,6 @@
 
 <section class="sc-status-section">
   <div class="sc-status-label">
-    <span id="kuma-dot" class="sc-status-dot up"></span>
     <span>Infrastructure — sofcloud.org</span>
     <a href="https://kuma.sofcloud.org/status/sofcloud" target="_blank" rel="noopener" class="sc-status-link">voir tout ↗</a>
   </div>
@@ -245,9 +241,7 @@
 (function() {
 
   function setStatus(up) {
-    var dot = document.getElementById('kuma-dot');
     var txt = document.getElementById('kuma-status-text');
-    dot.className = 'sc-status-dot ' + (up ? 'up' : 'down');
     txt.className = 'sc-status-text ' + (up ? 'up' : 'down');
     txt.textContent = up ? 'Opérationnel' : 'Hors ligne';
     window.sofUp = up;
