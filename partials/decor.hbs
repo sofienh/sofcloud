@@ -1,3 +1,4 @@
+{{> bolide}}
 <style>
 /* Décors saisonniers : derrière le contenu, jamais cliquables, démarrent après le chargement */
 .decor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 2s; }
@@ -5,10 +6,12 @@
 .patch-neige { display: none; }
 .decor-neige .patch-neige { display: block; }
 .decor-paix .patch-orbit { stroke: url(#patch-paix); stroke-width: 7; opacity: 0.95; }
+.decor-fete .planete { opacity: 0 !important; }
 .decor-fete .patch-orbit { stroke: #fbbf24; stroke-width: 7; opacity: 0.95; }
 </style>
 <script>
-// Décors saisonniers. Couper tout : actif = false. Voir un décor hors saison : ajouter ?decor=neige, feux, paix, cadenas, fusee, serveur, satellite ou casquette à l'adresse
+// Ciel de l'accueil (planète, Voie lactée, étoiles filantes) et décors saisonniers. Couper tout : actif = false.
+// Voir un décor hors saison : ajouter ?decor=neige, feux, paix ou fete à l'adresse ; ?decor=ciel = un jour ordinaire
 (function () {
   var actif = true;
   var saisons = { neige: ['12-01', '01-06'], feux: ['12-31', '01-01'], paix: ['05-16', '05-16'] }; // du, au (mois-jour, à la date du visiteur)
@@ -27,28 +30,13 @@
     document.documentElement.classList.add('decor-paix');
   }
   // Dessins en constellation. r : largeur / hauteur ; p : points de 0 à 1 ; t : traits, dans l'ordre où ils se tracent
-  // (un trait [n,n] = étoile seule). Nouveau dessin avec « mot » = ajouté d'office à la constellation du jour
+  // (un trait [n,n] = étoile seule)
   var DESSINS = {
     colombe: { r: 1.25, p: [[.07,.44],[.13,.35],[.22,.36],[.32,.44],[.27,.22],[.33,0],[.45,.2],[.47,.38],[.62,.14],[.9,.02],[.86,.2],[.76,.35],[.62,.52],[.8,.6],[1,.6],[.98,.74],[.86,.84],[.66,.73],[.46,.78],[.27,.69],[.15,.53],[.03,.56],[0,.68],[.09,.64]], t: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[3,7],[7,8],[8,9],[9,10],[10,11],[11,12],[8,10],[7,11],[12,13],[13,14],[14,15],[15,16],[16,17],[13,15],[17,18],[18,19],[19,20],[20,0],[0,21],[21,22],[21,23]] },
-    cadenas: { r: 0.8, mot: "Le cadenas : une donnée chiffrée reste illisible, même volée.",
-      p: [[.08,.45],[.24,.45],[.24,.22],[.36,.05],[.64,.05],[.76,.22],[.76,.45],[.92,.45],[.92,1],[.08,1],[.5,.6],[.59,.68],[.5,.76],[.41,.68],[.5,.88]], t: [[1,2],[2,3],[3,4],[4,5],[5,6],[0,1],[1,6],[6,7],[7,8],[8,9],[9,0],[10,11],[11,12],[12,13],[13,10],[12,14]] },
-    fusee: { r: 0.66, mot: "La fusée : avant chaque lancement, on répète la procédure de secours.",
-      p: [[.5,0],[.7,.2],[.75,.45],[.7,.72],[.3,.72],[.25,.45],[.3,.2],[1,.7],[.97,.86],[0,.7],[.03,.86],[.5,.27],[.6,.35],[.5,.43],[.4,.35],[.4,.84],[.5,1],[.6,.84]], t: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[1,6],[2,7],[7,8],[8,3],[5,9],[9,10],[10,4],[11,12],[12,13],[13,14],[14,11],[4,15],[15,16],[16,17],[17,3]] },
-    serveur: { r: 0.95, mot: "Le serveur : ce site tourne sur le mien, jour et nuit.",
-      p: [[.04,0],[.96,0],[.96,.33],[.96,.67],[.96,1],[.04,1],[.04,.67],[.04,.33],[.18,.165],[.3,.165],[.5,.165],[.82,.165],[.18,.5],[.3,.5],[.5,.5],[.82,.5],[.18,.835],[.3,.835],[.5,.835],[.82,.835]], t: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0],[7,2],[6,3],[8,8],[9,9],[10,11],[12,12],[13,13],[14,15],[16,16],[17,17],[18,19]] },
-    satellite: { r: 1.75, mot: "Le satellite : il surveille d'en haut, comme mes sondes surveillent ce site.",
-      p: [[.42,.3],[.58,.3],[.58,.7],[.42,.7],[.42,.5],[.33,.5],[.58,.5],[.67,.5],[.33,.28],[.165,.28],[0,.28],[0,.72],[.165,.72],[.33,.72],[.67,.28],[.835,.28],[1,.28],[1,.72],[.835,.72],[.67,.72],[.5,.3],[.5,.08],[.5,.7],[.5,.84],[.39,.82],[.45,.97],[.55,.97],[.61,.82]], t: [[0,20],[20,1],[1,6],[6,2],[2,22],[22,3],[3,4],[4,0],[4,5],[8,9],[9,10],[10,11],[11,12],[12,13],[13,5],[5,8],[9,12],[6,7],[14,15],[15,16],[16,17],[17,18],[18,19],[19,7],[7,14],[15,18],[20,21],[22,23],[24,25],[25,26],[26,27]] },
-    casquette: { r: 1.56, mot: "La casquette : ma signature, sur l'écusson de ce site.",
+    casquette: { r: 1.56,
       p: [[.2,.41],[.24,.12],[.29,.06],[.6,0],[.93,.07],[.96,.12],[.99,.48],[.99,.66],[.8,.7],[.5,.66],[.2,.59],[.5,.46],[.01,.81],[.05,.86],[.3,.94],[.55,.98],[.72,.91],[.755,.51],[.89,.52],[.885,.645],[.75,.635],[.6,.2],[.6,.3]], t: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,0],[0,11],[11,6],[10,12],[12,13],[13,14],[14,15],[15,16],[16,8],[17,18],[18,19],[19,20],[20,17],[21,21],[22,22]] }
   };
-  // Aucun décor aujourd'hui : la constellation du jour (une différente chaque jour, à tour de rôle)
-  var duJour = null;
-  if (force ? DESSINS[force] && DESSINS[force].mot : !Object.keys(saisons).some(saison)) {
-    var noms = Object.keys(DESSINS).filter(function (n) { return DESSINS[n].mot; });
-    duJour = DESSINS[force || noms[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) % noms.length]];
-    window.sofMot = ['Constellation du jour', duJour.mot]; window.sofRang = 1; // en 2e position : la sécurité reste en tête
-  }
-  if (window.sofStill) return; // animations désactivées par le visiteur
+  if (window.sofStill) { ciel(document.querySelector('.sc-space-banner')); return; } // animations désactivées par le visiteur : ciel fixe
 
   // Crée un calque animé dans « hote » ; dessiner(ctx, largeur, hauteur, secondes écoulées)
   function calque(hote, plan, dessiner) {
@@ -191,15 +179,134 @@
   }
   function centrer(L, cote, l) { return Math.max(8, Math.min(L - l - 8, L * (cote ? 0.83 : 0.17) - l / 2)); }
 
-  // Jours sans fête : une constellation, à droite puis à gauche de l'astronaute
-  function constellation(hote, D) {
-    var t = 0, cote = 1;
-    calque(hote, 0, function (ctx, L, H, dt, c) {
+  // Planète à anneaux calculée point par point, une seule fois : volume, bandes, ombre des anneaux sur elle et d'elle sur les anneaux
+  function saturne(ctx, R, fini) {
+    var l = Math.ceil(R * 4.7), h = Math.ceil(R * 2.2), img = ctx.createImageData(l, h), d = img.data, B = 0.33, sB = Math.sin(B), cB = Math.cos(B);
+    var S = [-0.80, -0.36, 0.48]; // direction du soleil : à gauche, un peu au-dessus
+    var pente = function (a, b, v) { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+    var profil = function (r) { // densité selon la distance, avec la division de Cassini et des sillons fins
+      if (r < 1.22 || r > 2.29) return 0;
+      var v = 0.16 * pente(1.22, 1.3, r) + 0.62 * pente(1.5, 1.56, r) - 0.7 * pente(1.93, 1.955, r) + 0.5 * pente(2.01, 2.035, r) - 0.58 * pente(2.255, 2.285, r);
+      v *= 0.86 + 0.09 * Math.sin(r * 71) + 0.07 * Math.sin(r * 163 + 1);
+      return Math.max(0, v - 0.35 * Math.max(0, 1 - Math.abs(r - 2.2) / 0.012));
+    };
+    var table = new Float32Array(1200), bandes = new Float32Array(401); // valeurs préparées d'avance : bien plus rapide
+    for (var f = 0; f < 1200; f++) table[f] = profil(1.2 + f / 1000);
+    for (f = 0; f < 401; f++) { var o = f / 200 - 1; bandes[f] = 0.5 + 0.22 * Math.sin(o * 13) + 0.13 * Math.sin(o * 29 + 1) + 0.08 * Math.sin(o * 53); }
+    var anneau = function (r) { return r > 1.2 && r < 2.39 ? table[(r - 1.2) * 1000 | 0] : 0; };
+    var j = 0;
+    function ligne() { for (var i = 0; i < l; i++) {
+      var x = (i + 0.5 - l / 2) / R, y = (j + 0.5 - h / 2) / R, q = x * x + y * y, r = Math.sqrt(x * x + y * y / (sB * sB)), n = (j * l + i) * 4;
+      if (q > 1.03 && (r < 1.22 || r > 2.29)) continue;
+      var a = 0, c0 = 0, c1 = 0, c2 = 0, bord = Math.min(1, (1 - Math.sqrt(q)) * R + 0.5);
+      if (bord > 0) {
+        var z = Math.sqrt(Math.max(0, 1 - q)), jour = x * S[0] + y * S[1] + z * S[2], lat = -y * cB + z * sB;
+        var e = pente(-0.06, 1, jour) * 1.12;
+        var k = -lat / (-S[1] * cB + S[2] * sB); // ombre des anneaux portée sur la planète
+        if (k > 0) e *= 1 - 0.8 * Math.min(1, 1.25 * anneau(Math.sqrt(q + z * z + 2 * k * jour + k * k)));
+        var t = bandes[(lat + 1) * 200 | 0];
+        c0 = (214 + 34 * t) * e + 3; c1 = (180 + 46 * t) * e + 4; c2 = (132 + 58 * t) * e + 9; a = bord;
+      }
+      var m = anneau(r);
+      if (m > 0 && (y > 0 || bord < 1)) { // devant la planète en bas, derrière en haut
+        var pz = y * cB / sB, p = x * S[0] + y * S[1] + pz * S[2], ecart = Math.sqrt(Math.max(0, x * x + y * y + pz * pz - p * p));
+        var g = p < 0 ? 0.03 + 0.97 * pente(0.975, 1.03, ecart) : 1, u = y > 0 ? m : m * (1 - Math.max(0, bord)), w = u + a * (1 - u);
+        c0 = (236 * g * u + c0 * a * (1 - u)) / w; c1 = (217 * g * u + c1 * a * (1 - u)) / w; c2 = (186 * g * u + c2 * a * (1 - u)) / w; a = w;
+      }
+      d[n] = c0; d[n + 1] = c1; d[n + 2] = c2; d[n + 3] = 255 * a;
+    } }
+    (function suite() { // quelques millisecondes par image affichée : la page ne se fige jamais
+      var debut = performance.now();
+      while (j < h && performance.now() - debut < 5) { ligne(); j++; }
+      if (j < h) return requestAnimationFrame(suite);
+      ctx.putImageData(img, 0, 0); fini();
+    })();
+  }
+
+  // Ciel profond : Voie lactée peinte une seule fois, étoiles filantes, et de temps en temps un satellite qui passe
+  function ciel(hote) {
+    // Voie lactée : bande en diagonale, faite de lueurs très faibles et de poussière d'étoiles
+    var v = document.createElement('canvas'), x = v.getContext('2d');
+    v.className = 'decor'; v.setAttribute('aria-hidden', 'true'); v.style.zIndex = 0;
+    v.style.maskImage = v.style.webkitMaskImage = 'linear-gradient(#000 62%, transparent 97%)'; // pas de bord net au-dessus des Lab Notes
+    hote.insertBefore(v, hote.querySelector('canvas').nextSibling);
+    new ResizeObserver(function () {
+      var L = hote.offsetWidth, H = hote.offsetHeight; if (v.width === L && v.height === H) return;
+      v.width = L; v.height = H;
+      var hasard = function () { return (Math.random() + Math.random() + Math.random()) / 1.5 - 1; }; // de -1 à 1, surtout vers 0
+      var axe = function (u) { return H * (1.02 - 0.72 * u + 0.05 * Math.sin(u * 7)); };
+      for (var i = 0; i < 46; i++) {
+        var u = Math.random(), r = H * (0.14 + Math.random() * 0.2), cx = u * L, cy = axe(u) + hasard() * H * 0.13, g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+        var c = ['120,150,220', '165,140,200', '110,190,190'][i % 3];
+        g.addColorStop(0, 'rgba(' + c + ',0.034)'); g.addColorStop(1, 'rgba(' + c + ',0)');
+        x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+      }
+      for (i = 0; i < L * H / 900; i++) { // teintes réelles : bleutées, blanches, dorées
+        u = Math.random(); x.globalAlpha = 0.08 + Math.pow(Math.random(), 4) * 0.6; x.fillStyle = ['#cfe0ff', '#ffffff', '#ffe9c4'][i % 3];
+        var t = Math.random() < 0.06 ? 1.5 : 0.8; x.fillRect(u * L, axe(u) + hasard() * H * 0.3, t, t);
+      }
+      x.globalAlpha = 1;
+    }).observe(hote);
+
+    if (saison('paix')) return; // le 16 mai, la place est à la colombe
+    // Planète à anneaux, à droite, derrière l'astronaute
+    var pl = document.createElement('canvas'), net = Math.min(2, window.devicePixelRatio || 1), taille = 0;
+    pl.setAttribute('aria-hidden', 'true'); pl.className = 'planete';
+    pl.style.cssText = 'position:absolute;z-index:0;pointer-events:none;opacity:0;transition:opacity 3s;transform:translate(-50%,-50%) rotate(-16deg)';
+    v.after(pl);
+    function placer() {
+      var L = hote.offsetWidth, H = hote.offsetHeight, R = Math.round(H * 0.155);
+      pl.style.left = L / 2 + Math.max(0.3 * L, 0.64 * H) + 'px'; pl.style.top = H * 0.71 + 'px';
+      if (R === taille || !R) return;
+      var neuf = !taille; taille = R;
+      pl.style.width = Math.ceil(R * net * 4.7) / net + 'px'; pl.style.height = Math.ceil(R * net * 2.2) / net + 'px';
+      if (!neuf) return; // fenêtre redimensionnée : l'image est seulement étirée
+      sofNext(pl, function () { // après le chargement, quand la planète est à l'écran
+        pl.width = Math.ceil(R * net * 4.7); pl.height = Math.ceil(R * net * 2.2);
+        saturne(pl.getContext('2d'), R * net, function () { pl.style.opacity = 1; });
+      });
+    }
+    new ResizeObserver(placer).observe(hote);
+
+    if (window.sofStill || saison('neige') || saison('feux')) return; // un seul mouvement à la fois
+    var pluie = jour >= '08-11' && jour <= '08-13'; // Perséides : trois nuits plus actives
+    var filantes = [], attente = 1, sat = null, passage = 14, boule = null, prochaine = 7;
+    calque(hote, 0, function (ctx, L, H, dt) {
       if (enFete) return;
-      var k = Math.max(0.4, Math.min(1, L / 1500)), z = zone(c, H, k);
-      if ((t += dt) > 26) { t = 0; cote = 1 - cote; }
-      var h = Math.min(z.h * 0.8, 190, L * 0.24 / D.r);
-      if (h > 0) tracer(ctx, D, centrer(L, cote, h * D.r), z.haut + (z.h - h) / 2, h, false, t, 0.7, k);
+      var k = Math.max(0.45, Math.min(1.15, L / 1700));
+      if ((attente -= dt) <= 0) {
+        attente = (1.2 - Math.log(1 - Math.random() * 0.98) * 3.6) * (pluie ? 0.35 : 1); // irrégulier, 5 s en moyenne
+        var e = Math.pow(Math.random(), 2.2), x0 = L * (0.02 + Math.random() * 0.96), y0 = H * (0.3 + Math.random() * 0.4);
+        var dx = x0 - L * 0.62, dy = y0 + H * 1.1, n = Math.hypot(dx, dy); // toutes s'éloignent du même point, au-dessus de l'écran
+        filantes.push({ x: x0, y: y0, dx: dx / n, dy: dy / n, e: 0.35 + 0.65 * e, v: (520 + Math.random() * 420) * k, d: 0.45 + 0.75 * e, t: 0 });
+      }
+      filantes = filantes.filter(function (f) {
+        f.t += dt; var u = f.t / f.d, reste = f.e > 0.6 ? 1.6 : 0; if (f.t > f.d + reste) return false;
+        var a = Math.min(1, u), tete = f.v * f.d * a, hx = f.x + f.dx * tete, hy = f.y + f.dy * tete;
+        var l = Math.min(tete, (90 + 170 * f.e) * k), qx = hx - f.dx * l, qy = hy - f.dy * l;
+        if (reste) { // les plus belles laissent un voile qui s'efface lentement
+          ctx.globalAlpha = 0.16 * Math.min(1, u * 2) * (u > 1 ? Math.max(0, 1 - (f.t - f.d) / reste) : 1);
+          var w = ctx.createLinearGradient(f.x, f.y, hx, hy); w.addColorStop(0, 'rgba(110,231,183,0)'); w.addColorStop(0.6, 'rgba(150,235,215,1)'); w.addColorStop(1, 'rgba(150,235,215,0)');
+          ctx.strokeStyle = w; ctx.lineWidth = 1.6 * k; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(hx, hy); ctx.stroke();
+        }
+        if (u >= 1) return true;
+        var eclat = f.e * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.8), larg = (0.7 + 1.1 * f.e) * k; // s'embrase, puis s'éteint
+        var g = ctx.createLinearGradient(hx, hy, qx, qy); g.addColorStop(0, '#fff'); g.addColorStop(0.12, 'rgba(200,250,232,0.8)'); g.addColorStop(0.45, 'rgba(120,200,220,0.25)'); g.addColorStop(1, 'rgba(120,160,255,0)');
+        ctx.globalAlpha = eclat; ctx.fillStyle = g; ctx.beginPath(); // traînée en fuseau
+        ctx.moveTo(hx + f.dx * larg, hy + f.dy * larg); ctx.lineTo(hx - f.dy * larg, hy + f.dx * larg); ctx.lineTo(qx, qy); ctx.lineTo(hx + f.dy * larg, hy - f.dx * larg); ctx.fill();
+        var R = 9 * f.e * k, o = ctx.createRadialGradient(hx, hy, 0, hx, hy, R); o.addColorStop(0, 'rgba(220,255,245,0.7)'); o.addColorStop(1, 'rgba(120,220,210,0)');
+        ctx.fillStyle = o; ctx.beginPath(); ctx.arc(hx, hy, R, 0, 6.3); ctx.fill();
+        return true;
+      });
+      if (!boule && (prochaine -= dt) <= 0) { prochaine = 18 + Math.random() * 20; boule = window.sofBolide(L, H, k); } // petite boule de feu
+      if (boule && !boule(ctx, dt)) boule = null;
+      if (!sat && (passage -= dt) <= 0) { passage = 45 + Math.random() * 45; sat = { t: 0, s: Math.random() < 0.5 ? 1 : -1, y: H * (0.5 + Math.random() * 0.3), fin: 0.55 + Math.random() * 0.3 }; }
+      if (sat) { // point régulier et lent, qui s'éteint en entrant dans l'ombre de la Terre
+        sat.t += dt; var p = sat.t * 46 * k / L;
+        if (p > sat.fin) sat = null;
+        else { ctx.globalAlpha = 0.8 * Math.min(1, p * 12, (sat.fin - p) * 12); ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(sat.s > 0 ? p * L : L - p * L, sat.y - p * H * 0.25, 1.4 * Math.sqrt(k), 0, 6.3); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
     });
   }
 
@@ -288,8 +395,8 @@
   if (saison('neige')) tas();
   if (saison('feux')) feux(bandeau);
   if (saison('paix')) paix(bandeau);
-  if (duJour) constellation(bandeau, duJour);
-  window.sofFete = function () { if (duJour) window.sofMot = null; fete(bandeau); };
+  ciel(bandeau);
+  window.sofFete = function () { fete(bandeau); };
   if (force === 'fete') fete(bandeau);
 })();
 </script>

@@ -1,3 +1,4 @@
+{{> bolide}}
 <style>
 /* Constellations des pages intérieures : dessin fixe dans la couleur de la page, tracé une seule fois en CSS */
 .ciel { pointer-events: none; overflow: visible; stroke: var(--accent-light); fill: var(--accent-light); }
@@ -68,11 +69,23 @@
     [[choix[1], 'left', 44], [choix[2], 'right', choix[3]]].forEach(function (c) {
       var r = DESSINS[c[0]].r, h = Math.min(210, (marge - 90) / r), e = dessin(c[0], h, 'ciel-cote');
       e.style[c[1]] = (marge - h * r) / 2 + 'px'; e.style.top = 'calc(' + c[2] + 'vh - ' + h / 2 + 'px)';
-      main.before(e);
+      e.vh = c[2]; main.before(e);
     });
   }
-  poser();
+  // En bas de page, les dessins des marges remontent avec le pied de page au lieu de passer dessus
+  var pied = document.querySelector('footer.site-footer') || document.querySelector('footer');
+  function caler() {
+    if (!pied) return;
+    var limite = pied.getBoundingClientRect().top - 30;
+    faits.forEach(function (e) {
+      if (!e.classList.contains('ciel-cote')) return;
+      var bas = innerHeight * e.vh / 100 + e.getAttribute('height') / 2; // bas du dessin à sa place normale
+      e.style.transform = bas > limite ? 'translateY(' + (limite - bas) + 'px)' : '';
+    });
+  }
+  addEventListener('scroll', caler, { passive: true }); addEventListener('resize', caler);
+  poser(); caler();
   var large = innerWidth;
-  addEventListener('resize', function () { if (innerWidth !== large) { large = innerWidth; poser(); } });
+  addEventListener('resize', function () { if (innerWidth !== large) { large = innerWidth; poser(); caler(); } });
 })();
 </script>

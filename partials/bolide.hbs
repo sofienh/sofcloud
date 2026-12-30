@@ -1,0 +1,31 @@
+<script>
+// Boule de feu : une petite météorite qui traverse le ciel, perd des étincelles et se brise. Renvoie une fonction à appeler à chaque image (faux = terminé)
+window.sofBolide = function (L, H, k) {
+  var s = Math.random() < 0.5 ? 1 : -1, a = 0.16 + Math.random() * 0.3, d = 1.7 + Math.random() * 0.9, v = L * (0.34 + Math.random() * 0.14), t = 0, brise = false;
+  var x = s > 0 ? L * (Math.random() * 0.35 - 0.05) : L * (0.7 + Math.random() * 0.35), y = H * (0.03 + Math.random() * 0.45), dx = Math.cos(a) * s, dy = Math.sin(a), grains = [], reste = 0;
+  function grain(vit, ecart, r) { grains.push({ x: x, y: y, vx: dx * v * vit + (Math.random() - 0.5) * ecart, vy: dy * v * vit + (Math.random() - 0.5) * ecart, r: r * (0.5 + Math.random() * 0.7), vie: 1, d: 0.5 + Math.random() * 0.8 }); }
+  return function (ctx, dt) {
+    t += dt; var u = t / d;
+    if (u < 1) {
+      x += dx * v * dt * (1 - 0.35 * u); y += dy * v * dt * (1 - 0.35 * u); // ralentit en brûlant
+      for (reste += dt * 38; reste > 1; reste--) grain(0.35, 46 * k, 0.9 * k);
+      var f = Math.min(1, u * 5, (1 - u) * 6) * (0.88 + 0.12 * Math.sin(t * 47)), l = (70 + 150 * Math.min(1, u * 3)) * k, e = 2.3 * k;
+      var qx = x - dx * l, qy = y - dy * l, g = ctx.createLinearGradient(x, y, qx, qy);
+      g.addColorStop(0, 'rgba(255,244,214,1)'); g.addColorStop(0.1, 'rgba(255,196,92,0.85)'); g.addColorStop(0.4, 'rgba(240,96,32,0.35)'); g.addColorStop(1, 'rgba(140,30,20,0)');
+      ctx.globalAlpha = f; ctx.fillStyle = g; ctx.beginPath(); // queue en flamme
+      ctx.moveTo(x - dy * e, y + dx * e); ctx.quadraticCurveTo(x - dx * l * 0.4 - dy * e * 0.7, y - dy * l * 0.4 + dx * e * 0.7, qx, qy); ctx.quadraticCurveTo(x - dx * l * 0.4 + dy * e * 0.7, y - dy * l * 0.4 - dx * e * 0.7, x + dy * e, y - dx * e); ctx.fill();
+      var h = ctx.createRadialGradient(x, y, 0, x, y, 15 * k); // tête et halo
+      h.addColorStop(0, 'rgba(255,255,255,1)'); h.addColorStop(0.13, 'rgba(255,236,180,0.95)'); h.addColorStop(0.32, 'rgba(255,150,50,0.32)'); h.addColorStop(1, 'rgba(255,90,20,0)');
+      ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x, y, 15 * k, 0, 6.3); ctx.fill();
+    } else if (!brise) { brise = true; for (var i = 0; i < 9; i++) grain(0.55, 130 * k, 1.5 * k); }
+    grains = grains.filter(function (p) {
+      p.vie -= dt / p.d; if (p.vie <= 0) return false;
+      p.vx *= 1 - 1.8 * dt; p.vy = p.vy * (1 - 1.8 * dt) + 22 * k * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      ctx.globalAlpha = p.vie * 0.85; ctx.fillStyle = p.vie > 0.65 ? '#ffe3a0' : p.vie > 0.3 ? '#ff9a3c' : '#c8401c'; // refroidit : jaune, orange, rouge
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill(); return true;
+    });
+    ctx.globalAlpha = 1;
+    return u < 1 || grains.length > 0;
+  };
+};
+</script>

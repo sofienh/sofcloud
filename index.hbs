@@ -1,9 +1,6 @@
 {{!< default}}
 
 <section class="sc-hero">
-  <div class="sc-planet-home" aria-hidden="true">
-    <img src="{{asset "full-moon.webp"}}" srcset="{{asset "full-moon-280.webp"}} 280w, {{asset "full-moon.webp"}} 880w" sizes="(max-width: 640px) 120px, min(34vw, 440px)" class="sc-planet-moon" alt="" width="880" height="885">
-  </div>
   <canvas id="hero-stars" aria-hidden="true"></canvas>
   <div class="hero-geo" aria-hidden="true">
     <span class="hg-corner hg-tl"></span>
@@ -125,69 +122,7 @@
   </div>
 </section>
 
-<section class="sc-status-section">
-  <div class="sc-status-label">
-    <span id="kuma-dot" class="sc-status-dot up"></span>
-    <span>Infrastructure — sofcloud.org</span>
-    <a href="https://kuma.sofcloud.org/status/sofcloud" target="_blank" rel="noopener" class="sc-status-link">voir tout ↗</a>
-  </div>
-  <div class="sc-status-card">
-    <div class="sc-status-main">
-      <div class="sc-status-etat">
-        <span id="kuma-status-text" class="sc-status-text up">Opérationnel</span>
-        <span class="sc-status-legende">Temps de réponse · dernières 24 h</span>
-      </div>
-      <div class="sc-status-stats">
-        <div class="sc-stat"><span class="sc-stat-val" id="kuma-ping">—</span><span class="sc-stat-lbl">réponse</span></div>
-        <div class="sc-stat"><span class="sc-stat-val" id="kuma-uptime24">—</span><span class="sc-stat-lbl">uptime 24h</span></div>
-      </div>
-    </div>
-    <div class="sc-kuma-chart-wrap">
-      <canvas id="kuma-chart"></canvas>
-      <span class="kuma-trait" id="kuma-trait" hidden></span>
-    </div>
-    <div class="fil attente" id="fil" role="region" aria-label="Nouvelles du serveur">
-      <div class="fil-cadre"><div class="fil-piste" id="fil-piste">
-        <ul>{{#get "posts" filter="tag:lab-notes" limit="1"}}{{#foreach posts}}<li><span class="fil-quand">Dernière note</span> <a href="{{url}}">{{title}}</a></li>{{/foreach}}{{/get}}</ul>
-      </div></div>
-    </div>
-  </div>
-</section>
-
-<div class="sc-space-banner" aria-hidden="true">
-  <canvas id="banner-stars"></canvas>
-  <div class="sc-banner-scaler">
-    <img src="{{asset "astronaute.svg"}}" alt="" loading="lazy" decoding="async">
-  </div>
-</div>
-{{> decor}}
-<script>
-(function() {
-  var c = document.getElementById('banner-stars');
-  if (!c) return;
-  var ctx = c.getContext('2d'), stars = [], W = 0, H = 0;
-  function init() {
-    stars = [];
-    for (var i = 0; i < 180; i++) {
-      stars.push({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.2+0.2, o: Math.random()*0.7+0.2, do: (Math.random()-0.5)*0.007 });
-    }
-  }
-  function draw() {
-    if (W && H) {
-      ctx.clearRect(0,0,W,H);
-      for (var i=0;i<stars.length;i++) {
-        var s=stars[i]; s.o+=s.do; if(s.o>0.9||s.o<0.1) s.do*=-1;
-        ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
-        ctx.fillStyle='rgba(255,255,255,'+s.o.toFixed(2)+')'; ctx.fill();
-      }
-    }
-    if (!window.sofStill) sofNext(c, draw);
-  }
-  new ResizeObserver(function(e) { var r=e[0].contentRect; W=c.width=Math.round(r.width); H=c.height=Math.round(r.height); init(); if (window.sofStill || !window.sofGo) draw(); }).observe(c.parentElement);
-  draw();
-})();
-</script>
-
+{{!-- Style placé avant le cadre : après, il faisait sauter la page quand elle arrivait en plusieurs morceaux --}}
 <style>
 .sc-status-section { max-width: var(--layout-max); margin: 0 auto; padding: 0 var(--layout-pad); position: relative; z-index: 2; }
 .sc-kuma-chart-wrap { margin-top: 1rem; position: relative; height: var(--kuma-chart-h, 120px); overflow: hidden; border-radius: 6px; }
@@ -242,6 +177,71 @@
 /* animations désactivées : texte fixe, que l'on fait glisser soi-même */
 @media (prefers-reduced-motion: reduce) { .fil-piste { animation: none; } .fil-cadre { overflow-x: auto; } }
 </style>
+
+<section class="sc-status-section">
+  <div class="sc-status-label">
+    <span id="kuma-dot" class="sc-status-dot up"></span>
+    <span>Infrastructure — sofcloud.org</span>
+    <a href="https://kuma.sofcloud.org/status/sofcloud" target="_blank" rel="noopener" class="sc-status-link">voir tout ↗</a>
+  </div>
+  <div class="sc-status-card">
+    <div class="sc-status-main">
+      <div class="sc-status-etat">
+        <span id="kuma-status-text" class="sc-status-text up">Opérationnel</span>
+        <span class="sc-status-legende">Temps de réponse · dernières 24 h</span>
+      </div>
+      <div class="sc-status-stats">
+        <div class="sc-stat"><span class="sc-stat-val" id="kuma-ping">—</span><span class="sc-stat-lbl">réponse</span></div>
+        <div class="sc-stat"><span class="sc-stat-val" id="kuma-uptime24">—</span><span class="sc-stat-lbl">uptime 24h</span></div>
+      </div>
+    </div>
+    <div class="sc-kuma-chart-wrap">
+      <canvas id="kuma-chart"></canvas>
+      <span class="kuma-trait" id="kuma-trait" hidden></span>
+    </div>
+    <div class="fil attente" id="fil" role="region" aria-label="Nouvelles du serveur">
+      <div class="fil-cadre"><div class="fil-piste" id="fil-piste">
+        <ul>{{#get "posts" filter="tag:lab-notes" limit="1"}}{{#foreach posts}}<li><span class="fil-quand">Dernière note</span> <a href="{{url}}">{{title}}</a></li>{{/foreach}}{{/get}}</ul>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<div class="sc-space-banner" aria-hidden="true">
+  <canvas id="banner-stars"></canvas>
+  <div class="sc-banner-scaler">
+    <img src="{{asset "astronaute.svg"}}" alt="" loading="lazy" decoding="async">
+    <img src="{{asset "visiere.svg"}}" alt="" class="sc-visiere" loading="lazy" decoding="async">
+  </div>
+</div>
+{{> decor}}
+<script>
+(function() {
+  var c = document.getElementById('banner-stars');
+  if (!c) return;
+  var ctx = c.getContext('2d'), stars = [], W = 0, H = 0;
+  function init() {
+    stars = [];
+    for (var i = 0; i < 180; i++) {
+      stars.push({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.2+0.2, o: Math.random()*0.7+0.2, do: (Math.random()-0.5)*0.007 });
+    }
+  }
+  function draw() {
+    if (W && H) {
+      ctx.clearRect(0,0,W,H);
+      for (var i=0;i<stars.length;i++) {
+        var s=stars[i]; s.o+=s.do; if(s.o>0.9||s.o<0.1) s.do*=-1;
+        ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+        ctx.fillStyle='rgba(255,255,255,'+s.o.toFixed(2)+')'; ctx.fill();
+      }
+    }
+    if (!window.sofStill) sofNext(c, draw);
+  }
+  new ResizeObserver(function(e) { var r=e[0].contentRect; W=c.width=Math.round(r.width); H=c.height=Math.round(r.height); init(); if (window.sofStill || !window.sofGo) draw(); }).observe(c.parentElement);
+  draw();
+})();
+</script>
+
 
 <script>
 (function() {
@@ -444,7 +444,7 @@
       if (Date.now() - new Date(d.updated) > 3600000) return; // chiffres trop vieux : seule la lab note reste
       if (d.journal.length) base.replaceChildren(); // la lab note ne sert que de secours
       if (d.fete && window.sofFete) window.sofFete();
-      if (window.sofMot) d.journal.splice(window.sofRang || 0, 0, window.sofMot); // mot du jour (partials/decor.hbs)
+      if (window.sofMot) d.journal.unshift(window.sofMot); // mot du jour (partials/decor.hbs)
       d.journal.slice().reverse().forEach(function (l) {
         var li = document.createElement('li'), q = document.createElement('span');
         q.className = 'fil-quand'; q.textContent = l[0]; li.append(q, ' ');
