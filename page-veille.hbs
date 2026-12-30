@@ -121,9 +121,30 @@
         + '<span class="veille-date">' + esc(formatDate(a.published)) + '</span>'
         + '</div>'
         + '<div class="veille-title"><a href="' + safeUrl(a.link) + '" target="_blank" rel="noopener">' + esc(a.title) + '</a></div>'
-        + (a.summary ? '<div class="veille-summary">' + esc(a.summary) + '…</div>' : '')
+        + (a.summary ? '<div class="veille-summary">' + esc(a.summary) + (/[.!?…]$/.test(a.summary) ? '' : '…') + '</div>' : '')
         + '</div>';
     }).join('');
+  }
+
+  // Vue « Tous » : dans une même journée, les sources passent à tour de rôle
+  function melanger(articles) {
+    var jours = [], parJour = {};
+    articles.forEach(function(a) {
+      var d = new Date(a.published || 0), j = isNaN(d) ? '' : d.toDateString();
+      if (!parJour[j]) { parJour[j] = { ordre: [], files: {} }; jours.push(j); }
+      var g = parJour[j];
+      if (!g.files[a.badge]) { g.files[a.badge] = []; g.ordre.push(a.badge); }
+      g.files[a.badge].push(a);
+    });
+    var out = [];
+    jours.forEach(function(j) {
+      var g = parJour[j], reste = true;
+      while (reste) {
+        reste = false;
+        g.ordre.forEach(function(b) { if (g.files[b].length) { out.push(g.files[b].shift()); reste = true; } });
+      }
+    });
+    return out;
   }
 
   function applyFilter(f) {
@@ -149,6 +170,7 @@
       allArticles = (data.articles || []).sort(function(a, b) {
         return new Date(b.published || 0) - new Date(a.published || 0);
       });
+      allArticles = melanger(allArticles);
       var d = new Date(data.updated);
       meta.textContent = 'Dernière mise à jour : ' + d.toLocaleString('fr-FR') + ' — ' + allArticles.length + ' articles';
       render(allArticles);

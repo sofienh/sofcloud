@@ -22,7 +22,7 @@
         <span>Ce site tourne sur mon propre serveur, que j&#8217;administre de A &#224; Z et documente dans les <a href="/lab-notes/">Lab Notes</a>.</span>
       </p>
       <div class="hero-actions">
-        <a href="/content/files/cv-soufiane-hammami-20260929-2.pdf" class="sc-btn sc-btn-outline" id="btn-cv" download>T&#233;l&#233;charger CV</a>
+        <a href="/content/files/cv-soufiane-hammami.pdf" class="sc-btn sc-btn-primary" id="btn-cv" download>T&#233;l&#233;charger CV</a>
         <a href="/projets/" class="sc-btn sc-btn-ghost" id="btn-projets">Voir mes projets</a>
       </div>
       <ul class="hero-stats-mobile">
@@ -140,6 +140,12 @@
     </div>
     <div class="sc-kuma-chart-wrap">
       <canvas id="kuma-chart"></canvas>
+      <span class="kuma-trait" id="kuma-trait" hidden></span>
+    </div>
+    <div class="fil" id="fil" role="region" aria-label="Nouvelles du serveur">
+      <div class="fil-cadre"><div class="fil-piste" id="fil-piste">
+        <ul>{{#get "posts" filter="tag:lab-notes" limit="1"}}{{#foreach posts}}<li><span class="fil-quand">Dernière note</span> <a href="{{url}}">{{title}}</a></li>{{/foreach}}{{/get}}</ul>
+      </div></div>
     </div>
   </div>
 </section>
@@ -219,6 +225,27 @@
 .sc-stat { display: flex; flex-direction: column; align-items: flex-end; }
 .sc-stat-val { font-family: var(--mono,'DM Mono',monospace); font-size: 1rem; font-weight: 600; color: var(--accent); }
 .sc-stat-lbl { font-family: var(--mono,'DM Mono',monospace); font-size: 0.65rem; color: var(--accent); text-transform: uppercase; }
+/* Le graphique devient l'instrument : mêmes textes, même place, rien d'ajouté */
+.sc-status-text { flex: 1; min-width: 0; }
+.sc-kuma-chart-wrap { cursor: crosshair; touch-action: pan-y; }
+.kuma-trait { position: absolute; top: 8px; bottom: 28px; width: 1px; background: var(--accent); opacity: 0.6; pointer-events: none; }
+.kuma-trait[hidden] { display: none; }
+/* Barre de nouvelles */
+.fil { margin: 0.9rem -1.5rem -1.25rem; border-top: 1px solid rgba(255,255,255,0.1); } /* au bas du cadre, d'un bord à l'autre */
+.fil-cadre { overflow: hidden; height: 2.75rem; display: flex; align-items: center;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.fil-piste { display: flex; width: max-content; animation: fil-defile 60s linear infinite; }
+.fil .fil-piste ul { display: flex; flex: none; list-style: none; margin: 0; padding: 0; }
+.fil .fil-piste li { flex: none; margin: 0; white-space: nowrap; font-family: var(--mono); font-size: 0.82rem; line-height: 1.6; color: var(--text-soft); }
+.fil .fil-piste li::after { content: '✦'; color: var(--accent); margin: 0 1.5rem; font-size: 0.7rem; }
+.fil .fil-quand { color: var(--accent); }
+.fil .fil-piste a { color: var(--accent-light); text-decoration: none; }
+.fil .fil-piste a:hover, .fil .fil-piste a:focus-visible { text-decoration: underline; }
+.fil.arret .fil-piste, .fil:has(a:focus-visible) .fil-piste { animation-play-state: paused; }
+@media (hover: hover) { .fil:hover .fil-piste { animation-play-state: paused; } }
+@keyframes fil-defile { to { transform: translateX(var(--fil-l, 0)); } }
+/* animations désactivées : texte fixe, que l'on fait glisser soi-même */
+@media (prefers-reduced-motion: reduce) { .fil-piste { animation: none; } .fil-cadre { overflow-x: auto; } }
 </style>
 
 <script>
@@ -230,6 +257,7 @@
     dot.className = 'sc-status-dot ' + (up ? 'up' : 'down');
     txt.className = 'sc-status-text ' + (up ? 'up' : 'down');
     txt.textContent = up ? 'Opérationnel' : 'Hors ligne';
+    window.sofUp = up;
   }
 
   function drawChart(canvas, beats) {
@@ -255,7 +283,11 @@
     var cw = W - pad.left - pad.right;
     var ch = H - pad.top - pad.bot;
     var n = beats.length;
-    var step = cw / (n - 1 || 1);
+    // Position selon l'heure réelle : un arrêt du serveur laisse un vrai trou au lieu d'être recollé
+    var T = beats.map(function(b) { return +new Date(b.time.replace(' ', 'T') + 'Z'); });
+    var t0 = T[0], duree = (T[n - 1] - t0) || 1;
+    var X = function(t) { return pad.left + (t - t0) / duree * cw; };
+    var TROU = 90000; // un relevé par minute : au-delà de 90 s, il en manque
 
     // Grille
     ctx.strokeStyle = 'rgba(255,255,255,0.04)';
@@ -279,11 +311,11 @@
     ctx.textAlign = 'center';
     var maxLabels = Math.min(6, Math.max(2, Math.floor(cw / 75)));
     var step6 = Math.max(1, Math.floor(n / maxLabels));
-    var lastX = pad.left + (n - 1) * step;
+    var lastX = X(T[n - 1]);
     beats.forEach(function(b, i) {
       var last = i === n - 1;
       if (i % step6 !== 0 && !last) return;
-      var x = pad.left + i * step;
+      var x = X(T[i]);
       // pas de libellé trop près du dernier : ils se chevauchaient
       if (!last && lastX - x < 60) return;
       var t = new Date(b.time.replace(' ', 'T') + 'Z');
@@ -293,36 +325,38 @@
       ctx.fillText(lbl, x, H - 6);
     });
 
-    // Zones rouges (down)
+    // Zones rouges : relevé en échec (statut 0, ou 2 = échec en cours de confirmation) et relevés manquants
+    function rouge(a, b) {
+      var x = X(a), l = Math.max(6, X(b) - x);
+      x = Math.max(pad.left, Math.min(x, pad.left + cw - l));
+      ctx.fillStyle = 'rgba(239,68,68,0.35)'; ctx.fillRect(x, pad.top, l, ch);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(x, pad.top + ch - 3, l, 3);
+    }
     beats.forEach(function(b, i) {
-      if (b.status !== 0) return;
-      var x = pad.left + i * step - step / 2;
-      ctx.fillStyle = 'rgba(239,68,68,0.3)';
-      ctx.fillRect(Math.max(pad.left, x), pad.top, step, ch);
+      if (b.status !== 1) rouge(T[i] - 30000, T[i] + 30000);
+      if (i && T[i] - T[i - 1] > TROU) rouge(T[i - 1], T[i]);
     });
 
-    // Courbe ping
-    ctx.beginPath();
-    var started = false;
+    // Courbe ping, interrompue pendant les coupures
+    var bouts = [], bout = null;
     beats.forEach(function(b, i) {
-      if (b.ping == null) return;
-      var x = pad.left + i * step;
-      var y = pad.top + ch * (1 - Math.min(b.ping, max) / max);
-      if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+      if (b.ping == null || b.status !== 1) { bout = null; return; }
+      if (!bout || T[i] - T[i - 1] > TROU) bouts.push(bout = []);
+      bout.push([X(T[i]), pad.top + ch * (1 - Math.min(b.ping, max) / max)]);
     });
     ctx.strokeStyle = accentColor;
     ctx.lineWidth = 1.5;
     ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Remplissage
-    if (started) {
-      ctx.lineTo(pad.left + (n - 1) * step, pad.top + ch);
-      ctx.lineTo(pad.left, pad.top + ch);
+    bouts.forEach(function(p) {
+      ctx.beginPath();
+      p.forEach(function(q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+      ctx.stroke();
+      ctx.lineTo(p[p.length - 1][0], pad.top + ch);
+      ctx.lineTo(p[0][0], pad.top + ch);
       ctx.closePath();
       ctx.fillStyle = 'rgba(52,211,153,0.07)'; /* accent avec opacité fixe — intentionnel */
       ctx.fill();
-    }
+    });
   }
 
   function _fetchKuma() {
@@ -330,6 +364,7 @@
     .then(function(r) { return r.json(); })
     .then(function(data) {
       var beats = data.beats || [];
+      window.sofBeats = beats;
       setStatus(data.status === 1);
       document.getElementById('kuma-ping').textContent = data.ping != null ? data.ping : '—';
       document.getElementById('kuma-uptime24').textContent = data.uptime != null ? data.uptime + '%' : '—';
@@ -354,6 +389,74 @@
   } else {
     window.addEventListener('load', function() { setTimeout(_fetchKuma, 200); });
   }
+})();
+
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var texte = $('kuma-status-text'), ping = $('kuma-ping'), trait = $('kuma-trait'), zone = $('kuma-chart').parentElement;
+  var repos = null; // repos = textes affichés avant le survol
+
+  // Au survol (ou au doigt) : les mêmes textes donnent le relevé visé
+  function viser(e) {
+    var b = window.sofBeats; if (!b || b.length < 2) return;
+    var T = b.map(function (p) { return +new Date(p.time.replace(' ', 'T') + 'Z'); }), fin = b.length - 1;
+    var c = zone.getBoundingClientRect(), larg = c.width - 48; // marges du graphique : 40 + 8
+    var t = T[0] + Math.max(0, Math.min(1, (e.clientX - c.left - 40) / larg)) * (T[fin] - T[0]), i = 0;
+    while (i < fin && T[i + 1] <= t) i++;
+    var trou = i < fin && T[i + 1] - T[i] > 90000 && t > T[i];
+    if (!trou) { if (i < fin && T[i + 1] - t < t - T[i]) i++; t = T[i]; }
+    var p = b[i];
+    if (!repos) repos = { t: window.sofUp === false ? 'Hors ligne' : 'Opérationnel', p: ping.textContent };
+    trait.style.left = 40 + (t - T[0]) / (T[fin] - T[0]) * larg + 'px'; trait.hidden = false;
+    texte.textContent = new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+      + (trou ? ' · aucun relevé' : p.status === 1 ? ' · en ligne' : ' · hors ligne');
+    ping.textContent = !trou && p.ping != null ? p.ping : '—';
+  }
+  function lacher() {
+    if (!repos) return;
+    trait.hidden = true; texte.textContent = repos.t; ping.textContent = repos.p; repos = null;
+  }
+  zone.addEventListener('pointermove', viser);
+  zone.addEventListener('pointerdown', viser);
+  zone.addEventListener('pointerleave', lacher);
+  zone.addEventListener('pointercancel', lacher);
+})();
+
+// Barre de nouvelles : journal du serveur + dernière lab note
+(function () {
+  var barre = document.getElementById('fil'), piste = document.getElementById('fil-piste'), base = piste.firstElementChild, vitesse = 60; // px par seconde
+  function poser() {
+    while (piste.children.length > 1) piste.lastElementChild.remove();
+    piste.style.animation = 'none';
+    var l = base.offsetWidth; if (!l || window.sofStill) return;
+    // assez de copies pour ne jamais laisser de vide, même sur un très grand écran
+    for (var i = Math.ceil(barre.offsetWidth / l); i > 0; i--) {
+      var c = base.cloneNode(true); c.setAttribute('aria-hidden', 'true');
+      c.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+      piste.appendChild(c);
+    }
+    piste.style.setProperty('--fil-l', -l + 'px');
+    piste.style.animation = ''; piste.style.animationDuration = l / vitesse + 's';
+  }
+  function charger() {
+    fetch('/content/files/mission-status.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      if (Date.now() - new Date(d.updated) > 3600000) return; // chiffres trop vieux : seule la lab note reste
+      if (d.journal.length) base.replaceChildren(); // la lab note ne sert que de secours
+      d.journal.slice().reverse().forEach(function (l) {
+        var li = document.createElement('li'), q = document.createElement('span');
+        q.className = 'fil-quand'; q.textContent = l[0]; li.append(q, ' ');
+        // lien interne facultatif (ligne « Veille »)
+        if (/^\/[a-z]/.test(l[2] || '')) { var a = document.createElement('a'); a.href = l[2]; a.textContent = l[1]; li.append(a); }
+        else li.append(l[1]);
+        base.prepend(li);
+      });
+    }).catch(function () {}).then(function () { return document.fonts && document.fonts.ready; }).then(poser);
+  }
+  if (window.requestIdleCallback) requestIdleCallback(charger, { timeout: 3000 }); else window.addEventListener('load', charger);
+  // Au doigt : toucher arrête ou relance (à la souris, le survol met en pause et repart tout seul)
+  barre.addEventListener('click', function (e) { if (e.pointerType === 'touch' && !e.target.closest('a')) barre.classList.toggle('arret'); });
+  var large = innerWidth;
+  window.addEventListener('resize', function () { if (innerWidth !== large) { large = innerWidth; poser(); } });
 })();
 </script>
 

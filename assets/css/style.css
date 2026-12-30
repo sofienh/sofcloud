@@ -1009,3 +1009,34 @@ h1.section-label, h2.section-label, h1.sc-label { font-weight: 400; margin-top: 
    par default.hbs) : la page s'affiche sans travail superflu, puis tout s'anime. */
 html:not(.sof-go) :is(.sc-planet, .sc-planet-moon, .sc-space-banner img, .hg-corner, .hg-scan, .hg-diamond, .hg-line,
   .hero-badge-dot, .status-dot, .sc-status-dot) { animation-play-state: paused; }
+
+/* ============================================================ RETOUCHES DESIGN (2026-12-30)
+   Un bloc numéroté par point : en supprimer un suffit à revenir en arrière sur ce point. */
+/* D1 — Textes trop sombres et liens peu visibles */
+:is(.page-experiences, .page-projets) .sc, .page-a-propos .sc-contact { --text-muted: #8b99ab; }
+.page-a-propos .sc-rgpd-consent a { color: var(--accent-light); }
+/* !important : « Larodec » a un style en ligne dans la page */
+:is(.page-experiences, .page-projets) :is(.exp-company, .exp-title) a { text-decoration: underline !important; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+/* D2 — Veille : le pied de page ne saute plus, date sur une seule ligne */
+.page-veille main.site-content { min-height: 100vh; }
+.page-veille .veille-card-header { flex-wrap: wrap; }
+.page-veille .veille-badge { letter-spacing: 0.04em; }
+.page-veille .veille-date { white-space: nowrap; }
+/* D3 — Accueil : bouton CV en couleur pleine */
+#btn-cv.sc-btn-primary { color: #04150d; font-weight: 600; }
+/* D4 — Expériences et Projets : cartes à la couleur de la page */
+.page-experiences .sc { --surface: #0d1525; --border: #1a2540; }
+.page-projets .sc { --surface: #1a1500; --border: #2d2406; }
+:is(.page-experiences, .page-projets) .exp-content:hover { border-color: var(--accent); }
+.page-projets .project-card .badge-red { color: #f87171; }
+/* D5 — À propos : présentation sur deux colonnes */
+@media (min-width: 1000px) {
+  .page-a-propos .ap-intro { display: grid; grid-template-columns: 1.45fr 1fr; gap: 3.5rem; align-items: start; max-width: none; }
+  .page-a-propos .ap-cote { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem 2rem 2rem; }
+}
+.page-a-propos .ap-cote h2:first-child { margin-top: 0; }
+@media (max-width: 999px) { .page-a-propos .ap-cote { margin-top: 2.25rem; } }
+/* D6 — Titres de page plus grands */
+h1.section-label, h1.sc-label, .page-a-propos h2.section-label {
+  font-size: clamp(1.2rem, 0.95rem + 1.1vw, 1.75rem); letter-spacing: 0.06em; line-height: 1.3;
+}
