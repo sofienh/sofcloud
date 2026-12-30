@@ -24,7 +24,11 @@ Thème Ghost sombre, écrit sur mesure pour [sofcloud.org](https://sofcloud.org)
 ## Fonctionnalités
 
 - **Pages dédiées** : `page-<slug>.hbs` (à propos, compétences, expériences, projets, veille…), choisi automatiquement par Ghost d'après l'adresse de la page
-- **Accueil** : chiffres clés (le nombre de lab notes est compté par Ghost), dernières lab notes, astronaute flottant derrière le statut de l'infrastructure
+- **Accueil** : chiffres clés (le nombre de lab notes est compté par Ghost), dernières lab notes, scène spatiale sous le statut de l'infrastructure
+- **Planètes sans images** : calculées dans le navigateur par `assets/js/mondes.js`, dans un Web Worker pour ne jamais figer la page. Une planète par page, dans sa couleur
+- **Terre en rotation** (page Expériences) : dessinée en WebGL, contours [Natural Earth](https://www.naturalearthdata.com) (domaine public). Image fixe sans carte graphique ou si le visiteur réduit les animations
+- **Cosmonaute et fusée** : modèles 3D originaux, calculés d'avance en images légères
+- **Décors saisonniers** : `partials/decor.hbs` (neige, Nouvel An, 16 mai…). Pour les voir hors saison : `/?decor=neige`, `feux`, `paix`
 - **Statut de l'infrastructure** sur l'accueil : `kuma-status.json` (généré depuis Uptime Kuma), rechargé sans cache
 - **Veille sécurité** : flux RSS de 7 sources (LeMondeInformatique, IT-Connect, Zataz, CERT-FR, Undernews, Korben, FrenchBreaches), filtrables par source. Les contenus externes sont échappés (`esc()`) et les liens validés (`safeUrl()`)
 - **Lab Notes** : route `/lab-notes/` (gabarit `tag-lab-notes.hbs`, 16 par page)
@@ -41,7 +45,7 @@ Thème Ghost sombre, écrit sur mesure pour [sofcloud.org](https://sofcloud.org)
 - **Consentement RGPD** : aucun script Google ni cookie avant un clic sur « Accepter » ; « Refuser » révoque le consentement et supprime les cookies `_ga*`. Le choix est daté et redemandé au bout de 13 mois (accord) ou 6 mois (refus), comme le recommande la CNIL ; à l'expiration, les cookies `_ga*` sont supprimés
 - **Pages légales** : `/mentions-legales/` et `/confidentialite/`, liées dans le pied de page. Leur contenu est dans Ghost (carte HTML avec les blocs `ln-bref` et `ln-termes`), leur mise en page dans `style.css`
 - **Veille** : 24 articles puis bouton « Voir plus »
-- **Accessibilité** : un `h1` par page, réglage « réduire les animations » respecté (étoiles figées, sans fondu), étoiles en pause hors de l'écran
+- **Accessibilité** : un `h1` par page, réglage « réduire les animations » respecté (ciel et étoiles figés, sans fondu), étoiles en pause hors de l'écran
 - Temps de lecture et pagination en français, bouton retour en haut, navigation responsive
 
 ## Déploiement
