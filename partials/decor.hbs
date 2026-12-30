@@ -5,6 +5,7 @@
 .patch-neige { display: none; }
 .decor-neige .patch-neige { display: block; }
 .decor-paix .patch-orbit { stroke: url(#patch-paix); stroke-width: 7; opacity: 0.95; }
+.decor-fete .patch-orbit { stroke: #fbbf24; stroke-width: 7; opacity: 0.95; }
 </style>
 <script>
 // Décors saisonniers. Couper tout : actif = false. Voir un décor hors saison : ajouter ?decor=neige, feux, paix, cadenas, fusee, serveur, satellite ou casquette à l'adresse
@@ -173,7 +174,7 @@
   function tracer(ctx, D, x0, y0, h, miroir, t, force, k) {
     var X = function (p) { return x0 + (miroir ? 1 - p[0] : p[0]) * h * D.r; }, Y = function (p) { return y0 + p[1] * h; };
     var a = force * (t > 20 ? Math.max(0, 1 - (t - 20) / 3) : 1), avance = t / 8 * D.t.length, vus = {};
-    ctx.strokeStyle = ctx.fillStyle = '#fff'; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.75 * a;
+    ctx.strokeStyle = ctx.fillStyle = D.c || '#fff'; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.75 * a;
     D.t.forEach(function (s, i) {
       var f = Math.min(1, avance - i); if (f <= 0) return;
       var u = D.p[s[0]], v = D.p[s[1]]; vus[s[0]] = 1; if (f === 1) vus[s[1]] = 1;
@@ -194,11 +195,62 @@
   function constellation(hote, D) {
     var t = 0, cote = 1;
     calque(hote, 0, function (ctx, L, H, dt, c) {
+      if (enFete) return;
       var k = Math.max(0.4, Math.min(1, L / 1500)), z = zone(c, H, k);
       if ((t += dt) > 26) { t = 0; cote = 1 - cote; }
       var h = Math.min(z.h * 0.8, 190, L * 0.24 / D.r);
       if (h > 0) tracer(ctx, D, centrer(L, cote, h * D.r), z.haut + (z.h - h) / 2, h, false, t, 0.7, k);
     });
+  }
+
+  // Ciel en fête : casquette dorée, bougie que la souris éteint, étoiles filantes. Déclenché par le serveur (mission-status.json)
+  var enFete = false;
+  function fete(hote) {
+    if (enFete) return;
+    enFete = true; document.documentElement.classList.add('decor-fete');
+    var K = DESSINS.casquette, n = K.p.length, t = 0, eteinte = 0, attente = 1.5, filantes = [], eclats = [], flamme = null;
+    var D = { r: K.r * 0.7, c: '#fcd34d',
+      p: K.p.map(function (p) { return [p[0], 0.3 + p[1] * 0.7]; }).concat([[0.57, 0.3], [0.57, 0.11], [0.63, 0.11], [0.63, 0.3]]),
+      t: K.t.concat([[n, n + 1], [n + 1, n + 2], [n + 2, n + 3]]) };
+    calque(hote, 0, function (ctx, L, H, dt, c) {
+      var k = Math.max(0.4, Math.min(1, L / 1500)), z = zone(c, H, k), h = Math.min(z.h, 240, L * 0.24 / D.r);
+      if (h <= 0) return;
+      t += dt; eteinte = Math.max(0, eteinte - dt);
+      var x0 = centrer(L, 1, h * D.r), y0 = z.haut + (z.h - h) / 2, fx = x0 + 0.6 * h * D.r, fy = y0 + 0.1 * h, g = h * 0.05;
+      // étoiles filantes
+      if ((attente -= dt) <= 0) { attente = 1.2 + Math.random() * 2; filantes.push({ x: L * (0.1 + Math.random() * 0.9), y: z.haut - 20 + Math.random() * z.h * 0.4, vie: 1 }); }
+      filantes = filantes.filter(function (f) {
+        f.vie -= dt / 1.1; f.x -= 330 * k * dt; f.y += 120 * k * dt; if (f.vie <= 0) return false;
+        ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.6;
+        for (var i = 0; i < 6; i++) { ctx.globalAlpha = 0.85 * Math.sin(f.vie * 3.14) * (1 - i / 6); ctx.beginPath(); ctx.moveTo(f.x + i * 13 * k, f.y - i * 4.7 * k); ctx.lineTo(f.x + (i + 1) * 13 * k, f.y - (i + 1) * 4.7 * k); ctx.stroke(); }
+        return true;
+      });
+      tracer(ctx, D, x0, y0, h, false, Math.min(t, 19), 1, k);
+      // flamme, une fois la bougie dessinée
+      flamme = null;
+      if (t > 8 && !eteinte) {
+        var b = c.getBoundingClientRect(); flamme = { x: b.left + fx, y: b.top + fy - g, d: Math.max(20, g * 2.2) };
+        var v = 1 + 0.12 * Math.sin(t * 9) + 0.08 * Math.sin(t * 23), dx = g * 0.25 * Math.sin(t * 5);
+        [[3.4, 0.07, '#fbbf24'], [2.2, 0.12, '#fbbf24']].forEach(function (a) { ctx.globalAlpha = a[1] * v; ctx.fillStyle = a[2]; ctx.beginPath(); ctx.arc(fx, fy - g, g * a[0], 0, 6.3); ctx.fill(); });
+        [[1, '#fb923c'], [0.6, '#fef3c7']].forEach(function (a) {
+          var q = g * a[0]; ctx.globalAlpha = 0.95; ctx.fillStyle = a[1]; ctx.beginPath(); ctx.moveTo(fx + dx, fy - q * 2.3 * v);
+          ctx.quadraticCurveTo(fx + q * 1.3, fy - q * 0.6, fx, fy); ctx.quadraticCurveTo(fx - q * 1.3, fy - q * 0.6, fx + dx, fy - q * 2.3 * v); ctx.fill();
+        });
+      }
+      eclats = eclats.filter(function (e) {
+        e.vie -= dt / 1.6; if (e.vie <= 0) return false;
+        e.vy += 60 * dt; e.x += e.vx * dt; e.y += e.vy * dt;
+        ctx.globalAlpha = e.vie; ctx.fillStyle = e.c; ctx.beginPath(); ctx.arc(e.x, e.y, 1.8, 0, 6.3); ctx.fill(); return true;
+      });
+      ctx.globalAlpha = 1;
+      if (flamme) { flamme.cx = fx; flamme.cy = fy - g; }
+    });
+    function souffler(e) {
+      if (!flamme || Math.hypot(e.clientX - flamme.x, e.clientY - flamme.y) > flamme.d) return;
+      for (var i = 0; i < 46; i++) { var a = Math.random() * 6.3, v = 30 + Math.random() * 110; eclats.push({ x: flamme.cx, y: flamme.cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, vie: 1, c: ['#fcd34d', '#ffffff', '#34d399'][i % 3] }); }
+      eteinte = 4; flamme = null; // se rallume après 4 s
+    }
+    addEventListener('pointermove', souffler); addEventListener('pointerdown', souffler);
   }
 
   // 16 mai : un réseau d'étoiles, une colombe en constellation et « paix » dans plusieurs langues
@@ -237,5 +289,7 @@
   if (saison('feux')) feux(bandeau);
   if (saison('paix')) paix(bandeau);
   if (duJour) constellation(bandeau, duJour);
+  window.sofFete = function () { if (duJour) window.sofMot = null; fete(bandeau); };
+  if (force === 'fete') fete(bandeau);
 })();
 </script>

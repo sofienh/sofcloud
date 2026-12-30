@@ -443,6 +443,7 @@
     fetch('/content/files/mission-status.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
       if (Date.now() - new Date(d.updated) > 3600000) return; // chiffres trop vieux : seule la lab note reste
       if (d.journal.length) base.replaceChildren(); // la lab note ne sert que de secours
+      if (d.fete && window.sofFete) window.sofFete();
       if (window.sofMot) d.journal.splice(window.sofRang || 0, 0, window.sofMot); // mot du jour (partials/decor.hbs)
       d.journal.slice().reverse().forEach(function (l) {
         var li = document.createElement('li'), q = document.createElement('span');
