@@ -98,7 +98,7 @@
   function safeUrl(url) {
     try {
       var u = new URL(url);
-      return (u.protocol === 'https:' || u.protocol === 'http:') ? url : '#';
+      return (u.protocol === 'https:' || u.protocol === 'http:') ? esc(u.href) : '#'; // échappée : un guillemet dans le lien d'un flux ne doit pas sortir du href
     } catch(e) { return '#'; }
   }
 
